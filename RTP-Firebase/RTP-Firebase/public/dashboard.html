@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📊 Dashboard QR</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 25px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s;
+        }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5a67d8; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border-left: 4px solid #667eea;
+        }
+        .stat-number { font-size: 2.5rem; font-weight: bold; color: #667eea; }
+        .stat-label { color: #666; margin-top: 5px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; word-break: break-all; }
+        th { background: #667eea; color: white; }
+        tr:hover { background: #f8f9fa; }
+        .live-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #4CAF50;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        @media (max-width: 600px) {
+            .container { padding: 15px; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Dashboard QR</h1>
+            <div>
+                <a href="/" class="btn btn-primary">📷 Volver al Escáner</a>
+            </div>
+        </div>
+
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="stat-number" id="totalScans">0</div>
+                <div class="stat-label">Total escaneos</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="todayScans">0</div>
+                <div class="stat-label">Escaneos hoy</div>
+            </div>
+        </div>
+
+        <h2 style="margin-bottom:15px;">📋 Últimos escaneos</h2>
+        <div style="margin-bottom:15px;">
+            <span class="live-indicator"></span>
+            <span id="liveStatus">Cargando...</span>
+        </div>
+        <div id="scansList">
+            <div style="text-align:center;padding:20px;color:#999;">Cargando escaneos...</div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script>
+        // 🔥 CONFIGURACIÓN DE FIREBASE (la misma que en scanner.js)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDg6385DAhQZAT6GTpbJAAzuFeVNdJQ98k",
+            authDomain: "rtpparrillainterna.firebaseapp.com",
+            projectId: "rtpparrillainterna",
+            storageBucket: "rtpparrillainterna.firebasestorage.app",
+            messagingSenderId: "588692425172",
+            appId: "1:588692425172:web:2fd06dc5d8671987ea2e41"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        async function loadStats() {
+            try {
+                const snapshot = await db.collection('scans').get();
+                const total = snapshot.size;
+
+                const today = new Date();
+                today.setHours(0,0,0,0);
+                let todayCount = 0;
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    if (data.timestamp?.toDate) {
+                        const date = data.timestamp.toDate();
+                        if (date >= today) todayCount++;
+                    }
+                });
+
+                document.getElementById('totalScans').textContent = total;
+                document.getElementById('todayScans').textContent = todayCount;
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        function loadScans() {
+            db.collection('scans')
+                .orderBy('timestamp', 'desc')
+                .limit(50)
+                .onSnapshot((snapshot) => {
+                    const scans = [];
+                    snapshot.forEach(doc => {
+                        const data = doc.data();
+                        const date = data.timestamp?.toDate?.() || new Date();
+                        scans.push({ ...data, date, id: doc.id });
+                    });
+
+                    if (scans.length === 0) {
+                        document.getElementById('scansList').innerHTML = `
+                            <div style="text-align:center;padding:40px;color:#999;">
+                                📭 No hay escaneos aún
+                            </div>
+                        `;
+                        return;
+                    }
+
+                    document.getElementById('scansList').innerHTML = `
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Datos</th>
+                                    <th>Dispositivo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${scans.map(scan => `
+                                    <tr>
+                                        <td>${scan.date.toLocaleString()}</td>
+                                        <td>${scan.data || 'Sin datos'}</td>
+                                        <td>${scan.userAgent ? scan.userAgent.substring(0, 30) + '...' : 'Desconocido'}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+
+                    document.getElementById('liveStatus').textContent =
+                        `Actualizado: ${new Date().toLocaleTimeString()} (${scans.length} escaneos)`;
+                    loadStats();
+                }, (error) => {
+                    console.error('Error:', error);
+                    document.getElementById('scansList').innerHTML = `
+                        <div style="text-align:center;padding:20px;color:red;">
+                            ❌ Error al cargar: ${error.message}
+                        </div>
+                    `;
+                });
+        }
+
+        loadStats();
+        loadScans();
+    </script>
+</body>
+</html>

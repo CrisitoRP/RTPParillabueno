@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>📷 Escáner QR 24/7</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📷 Escáner QR</h1>
+            <p>🔥 24/7 - Firebase | Sin servidor propio</p>
+            <div class="header-buttons">
+                <button id="shareBtn" class="share-btn">🔗 Compartir</button>
+                <button id="dashboardBtn" class="dashboard-btn">📊 Dashboard</button>
+            </div>
+        </header>
+
+        <main>
+            <div class="scanner-container">
+                <div id="reader" class="scanner-box"></div>
+                <div class="scan-overlay">
+                    <div class="scan-frame"></div>
+                    <p class="scan-hint">📷 Coloca el QR dentro del marco</p>
+                </div>
+            </div>
+
+            <div id="cameraStatus" class="camera-status">
+                <span class="status-dot"></span>
+                <span id="statusText">Iniciando cámara...</span>
+            </div>
+
+            <div id="result" class="result-card hidden">
+                <h3>✅ QR Escaneado</h3>
+                <div class="qr-data-display">
+                    <p><strong>Datos:</strong></p>
+                    <div class="qr-data-box" id="qrData"></div>
+                </div>
+                <div class="result-actions">
+                    <button id="sendBtn" class="btn-primary">📤 Guardar en Firebase</button>
+                    <button id="scanAgainBtn" class="btn-secondary">🔄 Escanear otro</button>
+                </div>
+                <div id="serverResponse" class="server-response hidden"></div>
+            </div>
+
+            <div id="history" class="history-card">
+                <div class="history-header">
+                    <h3>📋 Historial de escaneos</h3>
+                    <span id="scanCount" class="scan-count">0 escaneos</span>
+                </div>
+                <div id="historyList" class="history-list">
+                    <div class="loading-spinner">Cargando historial...</div>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>⚡ Escáner QR con Firebase - 24/7 disponible</p>
+            <p class="footer-link"><a href="/dashboard.html" target="_blank">📊 Ver Dashboard</a></p>
+        </footer>
+    </div>
+
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="scanner.js"></script>
+</body>
+</html>
